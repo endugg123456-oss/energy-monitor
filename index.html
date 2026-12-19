@@ -45,7 +45,7 @@
     .cost-value { color: #fbbf24; font-size: 2.1rem; } .timer-value { color: #34d399; font-size: 2.1rem; }
     .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     input[type="number"], select { background: #090e1a; border: 1px solid #334155; color: #fff; padding: 6px 10px; border-radius: 9px; font-size: 0.86rem; outline: none; }
-    input[type="number"] { width: 76px; }
+    input[type="number"] { width: 82px; }
     select:disabled { opacity: 0.45; cursor: not-allowed; }
     button { border: none; padding: 8px 13px; border-radius: 9px; cursor: pointer; font-weight: bold; font-size: 0.82rem; transition: 0.15s; }
     button:active { transform: scale(0.96); }
@@ -79,7 +79,7 @@
       <div class="header-actions">
         <span class="ping-pill" id="pingBadge">📶 Ping: -- ms</span>
         <button class="btn-red" id="startBtn" onclick="toggleStart()">⏹ หยุดวัดค่า</button>
-        <div class="badge" id="status">● กำลังเชื่อมต่อ...</div>
+        <div class="badge" id="status">● กำลังเชื่อมต่อ Cloud...</div>
         <button class="btn-gear" id="settingsBtn" onclick="toggleSettingsPanel()" title="ตั้งค่า & Debug">⚙️</button>
       </div>
     </header>
@@ -99,16 +99,15 @@
         <button class="btn-amber" onclick="applyPreset(222.0, 3.050, 650.0, 0.850, 0.96, 50.0)">โหลดสูง (650W)</button>
         <button class="btn-purple" onclick="applyPreset(220.0, 5.740, 1250.0, 1.500, 0.99, 50.0)">โหลดหนัก (1250W)</button>
         <button class="btn-red" onclick="applyPreset(255.0, 0.500, 120.0, 0.500, 0.94, 50.0)">เทสโวลต์เกิน (255V)</button>
-        <button class="btn-red" onclick="applyPreset(185.0, 0.500, 90.0, 0.500, 0.94, 50.0)">เทสโวลต์ตก (185V)</button>
         <button class="btn-red" onclick="applyPreset(220.0, 1.000, 210.0, 6.000, 0.95, 50.0)">เทสเงินเกิน (6 kWh)</button>
       </div>
       <div class="debug-grid">
         <div class="dbg-item"><div class="dbg-item-top"><span>กำลังไฟฟ้า (W)</span><input type="number" id="dbgW" value="110.0" step="0.5" oninput="syncSlider('dbgW','rngW',true)"></div><input type="range" id="rngW" min="0" max="3200" step="5" value="110" oninput="syncNum('rngW','dbgW',true)"></div>
         <div class="dbg-item"><div class="dbg-item-top"><span>แรงดันไฟฟ้า (V)</span><input type="number" id="dbgV" value="220.0" step="0.1" oninput="syncSlider('dbgV','rngV',true)"></div><input type="range" id="rngV" min="0" max="280" step="1" value="220" oninput="syncNum('rngV','dbgV',true)"></div>
-        <div class="dbg-item"><div class="dbg-item-top"><span>กระแสไฟฟ้า (A)</span><input type="number" id="dbgA" value="0.500" step="0.005" oninput="syncSlider('dbgA','rngA',false)"></div><input type="range" id="rngA" min="0" max="15" step="0.05" value="0.5" oninput="syncNum('rngA','dbgA',false)"></div>
-        <div class="dbg-item"><div class="dbg-item-top"><span>พลังงานสะสม (kWh)</span><input type="number" id="dbgE" value="0.050" step="0.01" oninput="syncSlider('dbgE','rngE',false)"></div><input type="range" id="rngE" min="0" max="10" step="0.05" value="0.05" oninput="syncNum('rngE','dbgE',false)"></div>
-        <div class="dbg-item"><div class="dbg-item-top"><span>Power Factor (PF)</span><input type="number" id="dbgPF" value="0.95" step="0.01" oninput="syncSlider('dbgPF','rngPF',true)"></div><input type="range" id="rngPF" min="0" max="1" step="0.01" value="0.95" oninput="syncNum('rngPF','dbgPF',true)"></div>
-        <div class="dbg-item"><div class="dbg-item-top"><span>ความถี่ (Hz)</span><input type="number" id="dbgFreq" value="50.0" step="0.1" oninput="syncSlider('dbgFreq','rngFreq',false)"></div><input type="range" id="rngFreq" min="45" max="65" step="0.1" value="50" oninput="syncNum('rngFreq','dbgFreq',false)"></div>
+        <div class="dbg-item"><div class="dbg-item-top"><span>กระแสไฟฟ้า (A)</span><input type="number" id="dbgA" value="0.500" step="0.005" min="0" max="30" oninput="syncSlider('dbgA','rngA',false)"></div><input type="range" id="rngA" min="0" max="15" step="0.05" value="0.5" oninput="syncNum('rngA','dbgA',false)"></div>
+        <div class="dbg-item"><div class="dbg-item-top"><span>พลังงานสะสม (kWh)</span><input type="number" id="dbgE" value="0.050" step="0.01" min="0" max="50" oninput="syncSlider('dbgE','rngE',false)"></div><input type="range" id="rngE" min="0" max="10" step="0.05" value="0.05" oninput="syncNum('rngE','dbgE',false)"></div>
+        <div class="dbg-item"><div class="dbg-item-top"><span>Power Factor (PF)</span><input type="number" id="dbgPF" value="0.95" step="0.01" min="0" max="1" oninput="syncSlider('dbgPF','rngPF',true)"></div><input type="range" id="rngPF" min="0" max="1" step="0.01" value="0.95" oninput="syncNum('rngPF','dbgPF',true)"></div>
+        <div class="dbg-item"><div class="dbg-item-top"><span>ความถี่ (Hz)</span><input type="number" id="dbgFreq" value="50.0" step="0.1" min="40" max="70" oninput="syncSlider('dbgFreq','rngFreq',false)"></div><input type="range" id="rngFreq" min="45" max="65" step="0.1" value="50" oninput="syncNum('rngFreq','dbgFreq',false)"></div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <label style="font-size:0.85rem; color:#cbd5e1; cursor:pointer;"><input type="checkbox" id="autoCalcA" checked> คำนวณแอมป์ (A) อัตโนมัติเมื่อปรับ W / V / PF</label>
@@ -146,18 +145,14 @@
         <div class="label">ค่าไฟฟ้าโดยประมาณและการตั้งค่าแจ้งเตือน</div>
         <div class="value cost-value"><span id="cost">0.00</span><span class="unit" style="color:#fbbf24;">บาท</span></div>
         <div class="controls">
-          <label style="color:#cbd5e1; font-size:0.82rem;">ค่าไฟ/หน่วย:</label>
+          <label style="color:#cbd5e1; font-size:0.84rem;">ค่าไฟ/หน่วย:</label>
           <input type="number" id="rate" value="4.18" step="0.01" min="0" onchange="saveLimits()">
-          <label style="color:#cbd5e1; font-size:0.82rem;">เตือนเงิน(฿):</label>
+          <label style="color:#cbd5e1; font-size:0.84rem;">เตือนเงินเกิน(฿):</label>
           <input type="number" id="maxCost" value="20" step="1" min="0" onchange="saveLimits()">
         </div>
         <div class="controls">
-          <label style="color:#cbd5e1; font-size:0.82rem;">เตือนโวลต์เกิน:</label>
+          <label style="color:#cbd5e1; font-size:0.84rem;">เตือนโวลต์เกิน:</label>
           <input type="number" id="maxVolt" value="245" step="1" min="0" onchange="saveLimits()">
-          <label style="color:#cbd5e1; font-size:0.82rem;">เตือนโวลต์ตก:</label>
-          <input type="number" id="minVolt" value="198" step="1" min="0" onchange="saveLimits()">
-        </div>
-        <div class="controls">
           <button class="btn-blue" onclick="saveLimits()">💾 บันทึกเกณฑ์</button>
           <button class="btn-red" onclick="resetEnergy()">รีเซ็ต kWh</button>
         </div>
@@ -222,8 +217,8 @@
 
   <script>
     // ==================== ตั้งค่า Supabase (ใช้เฉพาะ ANON KEY เท่านั้น!) ====================
-    const SUPABASE_URL = 'https://yuzcauoaprxmqngcisyw.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1emNhdW9hcHJ4bXFuZ2Npc3l3Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NzY1NTk5NCwiZXhwIjoyMTEzMjMxOTk0fQ.ysm73tWtwbUs3HZ_Isz88rI4T75XDT4heKZAr4D9O9E';
+    const SUPABASE_URL = 'https://yuzcauoaprxmqngcisyw.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1emNhdW9hcHJ4bXFuZ2Npc3l3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NTU5OTQsImV4cCI6MjExMzIzMTk5NH0.7ZvTR8eFrJFIbe21rquQ4JxBkMjsw7QUlHGdVkua6Ys';
     const DEVICE_ID = 'esp32_01';
     // ================================================================================
 
@@ -345,8 +340,7 @@
       await sb.from('device_config').update({
         rate: parseFloat(rate.value) || 4.18,
         max_cost: parseFloat(maxCost.value) || 20,
-        max_volt: parseFloat(maxVolt.value) || 245,
-        min_volt: parseFloat(minVolt.value) || 198
+        max_volt: parseFloat(maxVolt.value) || 245
       }).eq('id', DEVICE_ID);
     }
 
@@ -459,31 +453,29 @@
       kwh.innerText  = row.energy.toFixed(3);
       pf.innerText   = row.pf.toFixed(2);
       freq.innerText = row.freq.toFixed(1);
+      lastV.innerText = row.voltage.toFixed(1);
+      lastA.innerText = row.current.toFixed(3);
 
       updateGauge();
 
       const r = parseFloat(rate.value) || 0;
       const mc = parseFloat(maxCost.value) || 20;
       const mv = parseFloat(maxVolt.value) || 245;
-      const minV = parseFloat(minVolt.value) || 198;
       const c = row.energy * r;
       cost.innerText = c.toFixed(2);
+      lastCost.innerText = c.toFixed(2);
 
       const isOnline = (Date.now() - lastSeenMs) <= 10000;
       const co = isOnline && row.started && row.pzem_ok && c > mc;
-      const voltHigh = isOnline && row.started && row.pzem_ok && row.voltage > mv;
-      const voltLow  = isOnline && row.started && row.pzem_ok && row.voltage < minV;
-      const anyVoltAlert = voltHigh || voltLow;
+      const vo = isOnline && row.started && row.pzem_ok && row.voltage > mv;
 
       cardCost.classList.toggle('danger', co);
-      cardV.classList.toggle('danger', anyVoltAlert);
-      document.body.classList.toggle('urgent-alert', co || anyVoltAlert);
+      cardV.classList.toggle('danger', vo);
+      document.body.classList.toggle('urgent-alert', co || vo);
 
       let al = [];
       if (co) al.push(`⚠️ แจ้งเตือนด่วน: ค่าไฟฟ้าเกินกำหนด (${c.toFixed(2)} / ${mc} บาท)`);
-      if (voltHigh) al.push(`⚡ แจ้งเตือนด่วน: แรงดันไฟฟ้าสูงเกินกำหนด (${row.voltage.toFixed(1)} / ${mv} V)`);
-      if (voltLow) al.push(`📉 แจ้งเตือนด่วน: แรงดันไฟฟ้าตก / ต่ำกว่ากำหนด (${row.voltage.toFixed(1)} / ${minV} V)`);
-
+      if (vo) al.push(`⚡ แจ้งเตือนด่วน: แรงดันไฟฟ้าเกินกำหนด (${row.voltage.toFixed(1)} / ${mv} V)`);
       alertBanner.style.display = al.length ? 'block' : 'none';
       alertBanner.innerHTML = al.join('<br>');
 
@@ -533,7 +525,7 @@
     async function initCloud() {
       const { data: cfg } = await sb.from('device_config').select('*').eq('id', DEVICE_ID).single();
       if (cfg) {
-        rate.value = cfg.rate; maxCost.value = cfg.max_cost; maxVolt.value = cfg.max_volt; minVolt.value = cfg.min_volt || 198;
+        rate.value = cfg.rate; maxCost.value = cfg.max_cost; maxVolt.value = cfg.max_volt;
         updateStartButton(cfg.started); updateDebugUI(cfg.debug);
       }
 
