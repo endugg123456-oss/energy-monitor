@@ -74,7 +74,7 @@
     <header>
       <div style="max-width:520px;">
         <h1>⚡ อุปกรณ์ตรวจวัดและติดตามการใช้พลังงานไฟฟ้าของเครื่องใช้ไฟฟ้าแบบเรียลไทม์ผ่านเว็บไซต์ด้วย ESP32</h1>
-        <div class="sub-title">Cloud Real-time Dashboard (เปิดดูได้จากทุกเครือข่าย Wi-Fi / 4G / 5G)</div>
+        <div class="sub-title">เชื่อมต่อระบบ Cloud Real-time (เปิดดูได้จากทุกเครือข่าย Wi-Fi / 4G / 5G)</div>
       </div>
       <div class="header-actions">
         <span class="ping-pill" id="pingBadge">📶 Ping: -- ms</span>
@@ -104,10 +104,10 @@
       <div class="debug-grid">
         <div class="dbg-item"><div class="dbg-item-top"><span>กำลังไฟฟ้า (W)</span><input type="number" id="dbgW" value="110.0" step="0.5" oninput="syncSlider('dbgW','rngW',true)"></div><input type="range" id="rngW" min="0" max="3200" step="5" value="110" oninput="syncNum('rngW','dbgW',true)"></div>
         <div class="dbg-item"><div class="dbg-item-top"><span>แรงดันไฟฟ้า (V)</span><input type="number" id="dbgV" value="220.0" step="0.1" oninput="syncSlider('dbgV','rngV',true)"></div><input type="range" id="rngV" min="0" max="280" step="1" value="220" oninput="syncNum('rngV','dbgV',true)"></div>
-        <div class="dbg-item"><div class="dbg-item-top"><span>กระแสไฟฟ้า (A)</span><input type="number" id="dbgA" value="0.500" step="0.005" min="0" max="30" oninput="syncSlider('dbgA','rngA',false)"></div><input type="range" id="rngA" min="0" max="15" step="0.05" value="0.5" oninput="syncNum('rngA','dbgA',false)"></div>
-        <div class="dbg-item"><div class="dbg-item-top"><span>พลังงานสะสม (kWh)</span><input type="number" id="dbgE" value="0.050" step="0.01" min="0" max="50" oninput="syncSlider('dbgE','rngE',false)"></div><input type="range" id="rngE" min="0" max="10" step="0.05" value="0.05" oninput="syncNum('rngE','dbgE',false)"></div>
-        <div class="dbg-item"><div class="dbg-item-top"><span>Power Factor (PF)</span><input type="number" id="dbgPF" value="0.95" step="0.01" min="0" max="1" oninput="syncSlider('dbgPF','rngPF',true)"></div><input type="range" id="rngPF" min="0" max="1" step="0.01" value="0.95" oninput="syncNum('rngPF','dbgPF',true)"></div>
-        <div class="dbg-item"><div class="dbg-item-top"><span>ความถี่ (Hz)</span><input type="number" id="dbgFreq" value="50.0" step="0.1" min="40" max="70" oninput="syncSlider('dbgFreq','rngFreq',false)"></div><input type="range" id="rngFreq" min="45" max="65" step="0.1" value="50" oninput="syncNum('rngFreq','dbgFreq',false)"></div>
+        <div class="dbg-item"><div class="dbg-item-top"><span>กระแสไฟฟ้า (A)</span><input type="number" id="dbgA" value="0.500" step="0.005" oninput="syncSlider('dbgA','rngA',false)"></div><input type="range" id="rngA" min="0" max="15" step="0.05" value="0.5" oninput="syncNum('rngA','dbgA',false)"></div>
+        <div class="dbg-item"><div class="dbg-item-top"><span>พลังงานสะสม (kWh)</span><input type="number" id="dbgE" value="0.050" step="0.01" oninput="syncSlider('dbgE','rngE',false)"></div><input type="range" id="rngE" min="0" max="10" step="0.05" value="0.05" oninput="syncNum('rngE','dbgE',false)"></div>
+        <div class="dbg-item"><div class="dbg-item-top"><span>Power Factor (PF)</span><input type="number" id="dbgPF" value="0.95" step="0.01" oninput="syncSlider('dbgPF','rngPF',true)"></div><input type="range" id="rngPF" min="0" max="1" step="0.01" value="0.95" oninput="syncNum('rngPF','dbgPF',true)"></div>
+        <div class="dbg-item"><div class="dbg-item-top"><span>ความถี่ (Hz)</span><input type="number" id="dbgFreq" value="50.0" step="0.1" oninput="syncSlider('dbgFreq','rngFreq',false)"></div><input type="range" id="rngFreq" min="45" max="65" step="0.1" value="50" oninput="syncNum('rngFreq','dbgFreq',false)"></div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <label style="font-size:0.85rem; color:#cbd5e1; cursor:pointer;"><input type="checkbox" id="autoCalcA" checked> คำนวณแอมป์ (A) อัตโนมัติเมื่อปรับ W / V / PF</label>
@@ -151,7 +151,7 @@
           <input type="number" id="maxCost" value="20" step="1" min="0" onchange="saveLimits()">
         </div>
         <div class="controls">
-          <label style="color:#cbd5e1; font-size:0.84rem;">เตือนโวลต์เกิน:</label>
+          <label style="color:#cbd5e1; font-size:0.84rem;">เตือนโวลต์เกิน(V):</label>
           <input type="number" id="maxVolt" value="245" step="1" min="0" onchange="saveLimits()">
           <button class="btn-blue" onclick="saveLimits()">💾 บันทึกเกณฑ์</button>
           <button class="btn-red" onclick="resetEnergy()">รีเซ็ต kWh</button>
@@ -217,7 +217,7 @@
 
   <script>
     // ==================== ตั้งค่า Supabase (ใช้เฉพาะ ANON KEY เท่านั้น!) ====================
-    const SUPABASE_URL = 'https://yuzcauoaprxmqngcisyw.co';
+    const SUPABASE_URL = 'https://yuzcauoaprxmqngcisyw.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1emNhdW9hcHJ4bXFuZ2Npc3l3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NTU5OTQsImV4cCI6MjExMzIzMTk5NH0.7ZvTR8eFrJFIbe21rquQ4JxBkMjsw7QUlHGdVkua6Ys';
     const DEVICE_ID = 'esp32_01';
     // ================================================================================
@@ -384,7 +384,7 @@
       for (let i = 0; i <= 3; i++) {
         const ratio = i / 3, y = padTop + plotH * (1 - ratio);
         ctx.fillText((minVal + (maxVal - minVal) * ratio).toFixed(dec) + unitLabel, 4, y + 4);
-        ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(w - pr, y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(w - padRight, y); ctx.stroke();
       }
       if (dataArr.length < 2) return;
 
@@ -442,6 +442,7 @@
       if (!row) return;
       latestData = row;
       lastSeenMs = new Date(row.updated_at).getTime();
+      document.getElementById('lastSeenText').innerText = new Date(lastSeenMs).toLocaleTimeString('th-TH', { hour12: false });
 
       updateStartButton(row.started);
       updateDebugUI(row.debug);
@@ -479,23 +480,7 @@
       alertBanner.style.display = al.length ? 'block' : 'none';
       alertBanner.innerHTML = al.join('<br>');
 
-      const st = document.getElementById('status');
-      if (!isOnline) {
-        st.innerText = '● ออฟไลน์ (ESP32 ขาดการเชื่อมต่อ)';
-        st.style.background = 'rgba(127, 29, 29, 0.85)'; st.style.borderColor = '#ef4444'; st.style.color = '#fca5a5';
-      } else if (!row.started) {
-        st.innerText = '⏸ หยุดวัดค่าชั่วคราว';
-        st.style.background = 'rgba(30, 58, 138, 0.85)'; st.style.borderColor = '#3b82f6'; st.style.color = '#93c5fd';
-      } else if (row.debug) {
-        st.innerText = '🐛 โหมด Debug';
-        st.style.background = 'rgba(88, 28, 135, 0.85)'; st.style.borderColor = '#a855f7'; st.style.color = '#e9d5ff';
-      } else if (row.pzem_ok) {
-        st.innerText = '● ออนไลน์';
-        st.style.background = 'rgba(6, 78, 59, 0.85)'; st.style.borderColor = '#10b981'; st.style.color = '#34d399';
-      } else {
-        st.innerText = '⚠ รอไฟ 220V เข้า PZEM';
-        st.style.background = 'rgba(120, 53, 15, 0.85)'; st.style.borderColor = '#f59e0b'; st.style.color = '#fcd34d';
-      }
+      updateOnlineBadge();
 
       if (isOnline && row.started) {
         if (row.pzem_ok) {
@@ -520,6 +505,32 @@
           addLogEntry(row);
         }
       }
+    }
+
+    function updateOnlineBadge() {
+      const isOnline = lastSeenMs > 0 && (Date.now() - lastSeenMs) <= 10000;
+      const st = document.getElementById('status');
+      if (!isOnline) {
+        st.innerText = '● ออฟไลน์ (ESP32 ขาดการเชื่อมต่อ)';
+        st.style.background = 'rgba(127, 29, 29, 0.85)'; st.style.borderColor = '#ef4444'; st.style.color = '#fca5a5';
+      } else if (!latestData.started) {
+        st.innerText = '⏸ หยุดวัดค่าชั่วคราว';
+        st.style.background = 'rgba(30, 58, 138, 0.85)'; st.style.borderColor = '#3b82f6'; st.style.color = '#93c5fd';
+      } else if (latestData.debug) {
+        st.innerText = '🐛 โหมด Debug';
+        st.style.background = 'rgba(88, 28, 135, 0.85)'; st.style.borderColor = '#a855f7'; st.style.color = '#e9d5ff';
+      } else if (latestData.pzem_ok) {
+        st.innerText = '● ออนไลน์';
+        st.style.background = 'rgba(6, 78, 59, 0.85)'; st.style.borderColor = '#10b981'; st.style.color = '#34d399';
+      } else {
+        st.innerText = '⚠ รอไฟ 220V เข้า PZEM';
+        st.style.background = 'rgba(120, 53, 15, 0.85)'; st.style.borderColor = '#f59e0b'; st.style.color = '#fcd34d';
+      }
+    }
+
+    async function resetEnergy() {
+      sumPower = 0; sampleCount = 0; peakPower = 0;
+      await sb.from('device_config').update({ reset_req: true }).eq('id', DEVICE_ID);
     }
 
     async function initCloud() {
@@ -551,9 +562,10 @@
         })
         .subscribe();
 
+      setInterval(updateOnlineBadge, 1000);
       setInterval(async () => {
         const { data: livePoll } = await sb.from('device_live').select('*').eq('id', DEVICE_ID).single();
-        if (livePoll) renderLiveRow(livePoll);
+        if (livePoll && (!latestData || livePoll.updated_at !== latestData.updated_at)) renderLiveRow(livePoll);
       }, 3000);
     }
 
