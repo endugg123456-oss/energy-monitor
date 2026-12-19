@@ -79,7 +79,6 @@
       <div class="header-actions">
         <span class="ping-pill" id="pingBadge">📶 Ping: -- ms</span>
         <button class="btn-red" id="startBtn" onclick="toggleStart()">⏹ หยุดวัดค่า</button>
-        <button class="btn-blue" id="ledBtn" onclick="toggleLed()">💡 ไฟบอร์ด: เปิดอยู่</button>
         <div class="badge" id="status">● กำลังเชื่อมต่อ Cloud...</div>
         <button class="btn-gear" id="settingsBtn" onclick="toggleSettingsPanel()" title="ตั้งค่า & Debug">⚙️</button>
       </div>
@@ -89,7 +88,7 @@
       <div class="debug-header">
         <div>
           <strong style="color:#c084fc; font-size:1.05rem;">🛠️ ตั้งค่าระบบ & โหมด Debug (ควบคุมผ่าน Cloud)</strong>
-          <div style="font-size:0.8rem; color:#94a3b8;">ปรับค่าจำลองได้ทุกตัวแบบเรียลไทม์ มีผลทั้งบนเว็บไซต์ จอ OLED และไฟกะพริบบนบอร์ด ESP32</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">ปรับค่าจำลองได้ทุกตัวแบบเรียลไทม์ มีผลทั้งบนเว็บไซต์และจอ OLED</div>
         </div>
         <button class="btn-gray" id="dbgToggleBtn" onclick="toggleDebugMode()">🐛 โหมด Debug: ปิดอยู่ (ใช้ค่าจริง)</button>
       </div>
@@ -234,7 +233,6 @@
     let lastSelectedInterval = "5";
     let debugOn = false;
     let currentStarted = true;
-    let currentLed = true;
     let lastSeenMs = 0;
 
     let sumPower = 0, sampleCount = 0, peakPower = 0;
@@ -336,19 +334,6 @@
       const next = !currentStarted;
       updateStartButton(next);
       await sb.from('device_config').update({ started: next }).eq('id', DEVICE_ID);
-    }
-
-    function updateLedButton(enabled) {
-      currentLed = enabled;
-      const btn = document.getElementById('ledBtn');
-      btn.innerText = enabled ? '💡 ไฟบอร์ด: เปิดอยู่' : '🔌 ไฟบอร์ด: ปิดอยู่';
-      btn.className = enabled ? 'btn-blue' : 'btn-gray';
-    }
-
-    async function toggleLed() {
-      const next = !currentLed;
-      updateLedButton(next);
-      await sb.from('device_config').update({ led_enabled: next }).eq('id', DEVICE_ID);
     }
 
     async function saveLimits() {
@@ -460,7 +445,6 @@
       document.getElementById('lastSeenText').innerText = new Date(lastSeenMs).toLocaleTimeString('th-TH', { hour12: false });
 
       updateStartButton(row.started);
-      updateLedButton(row.led_enabled);
       updateDebugUI(row.debug);
 
       pingBadge.innerText = (row.ping >= 0) ? `📶 Ping: ${row.ping} ms` : '📶 Ping: -- ms';
@@ -550,14 +534,12 @@
     }
 
     async function initCloud() {
-      // 1. โหลดค่าตั้งค่าล่าสุด
       const { data: cfg } = await sb.from('device_config').select('*').eq('id', DEVICE_ID).single();
       if (cfg) {
         rate.value = cfg.rate; maxCost.value = cfg.max_cost; maxVolt.value = cfg.max_volt;
-        updateStartButton(cfg.started); updateLedButton(cfg.led_enabled); updateDebugUI(cfg.debug);
+        updateStartButton(cfg.started); updateDebugUI(cfg.debug);
       }
 
-      // 2. โหลดประวัติ 30 จุดล่าสุดมาแสดงในกราฟและตารางทันที
       const { data: logs } = await sb.from('energy_logs').select('*').eq('device_id', DEVICE_ID).order('created_at', { ascending: false }).limit(30);
       if (logs && logs.length > 0) {
         const r = parseFloat(rate.value) || 4.18;
@@ -571,18 +553,15 @@
         renderTable();
       }
 
-      // 3. โหลดค่าสดครั้งแรก
       const { data: live } = await sb.from('device_live').select('*').eq('id', DEVICE_ID).single();
       if (live) renderLiveRow(live);
 
-      // 4. เปิดรับข้อมูลแบบ Real-time ทันทีที่ ESP32 อัปเดต [1.3.2]
       sb.channel('live-monitor')
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'device_live', filter: `id=eq.${DEVICE_ID}` }, payload => {
           renderLiveRow(payload.new);
         })
         .subscribe();
 
-      // เช็กสถานะ Online/Offline ทุก 1 วิ และสำรองดึงซ้ำทุก 3 วิเผื่อเน็ตบางเครือข่ายบล็อก WebSocket
       setInterval(updateOnlineBadge, 1000);
       setInterval(async () => {
         const { data: livePoll } = await sb.from('device_live').select('*').eq('id', DEVICE_ID).single();
