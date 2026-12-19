@@ -224,16 +224,18 @@
 
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const maxPoints = 40;
+    const maxPoints = 60;
+    const OFFLINE_MS = 5000;   // ถ้าไม่มีข้อมูลเกิน 5 วิ ถือว่าออฟไลน์
     let histW = [], histV = [], histA = [], histCost = [];
     let latestData = null;
     let logRows = [];
-    let tickCount = 0;
+    let lastLogAt = 0;
     let isLogging = true;
     let lastSelectedInterval = "5";
     let debugOn = false;
     let currentStarted = true;
     let lastSeenMs = 0;
+    let lastUpdatedAt = '';
 
     let sumPower = 0, sampleCount = 0, peakPower = 0;
 
@@ -286,17 +288,25 @@
 
     async function toggleDebugMode() { await sendDebug(!debugOn); }
 
-    async function sendDebug(turnOn) {
+    // ส่งค่า Debug แบบ debounce: ลากสไลเดอร์รัวๆ จะส่งแค่ค่าสุดท้าย (ลดคิวค้าง)
+    let dbgTimer = null;
+    function sendDebug(turnOn) {
       updateDebugUI(turnOn);
-      await sb.from('device_config').update({
-        debug: turnOn,
-        dbg_v: parseFloat(dbgV.value) || 0,
-        dbg_a: parseFloat(dbgA.value) || 0,
-        dbg_w: parseFloat(dbgW.value) || 0,
-        dbg_e: parseFloat(dbgE.value) || 0,
-        dbg_pf: parseFloat(dbgPF.value) || 0,
-        dbg_freq: parseFloat(dbgFreq.value) || 0
-      }).eq('id', DEVICE_ID);
+      clearTimeout(dbgTimer);
+      return new Promise(resolve => {
+        dbgTimer = setTimeout(async () => {
+          await sb.from('device_config').update({
+            debug: turnOn,
+            dbg_v: parseFloat(dbgV.value) || 0,
+            dbg_a: parseFloat(dbgA.value) || 0,
+            dbg_w: parseFloat(dbgW.value) || 0,
+            dbg_e: parseFloat(dbgE.value) || 0,
+            dbg_pf: parseFloat(dbgPF.value) || 0,
+            dbg_freq: parseFloat(dbgFreq.value) || 0
+          }).eq('id', DEVICE_ID);
+          resolve();
+        }, 120);
+      });
     }
 
     function updateLoggingUI() {
@@ -440,6 +450,10 @@
 
     function renderLiveRow(row) {
       if (!row) return;
+      // กันข้อมูลซ้ำ (Realtime + Poll ส่งแถวเดียวกันมาสองรอบ)
+      if (row.updated_at && row.updated_at === lastUpdatedAt) return;
+      lastUpdatedAt = row.updated_at;
+
       latestData = row;
       lastSeenMs = new Date(row.updated_at).getTime();
       document.getElementById('lastSeenText').innerText = new Date(lastSeenMs).toLocaleTimeString('th-TH', { hour12: false });
@@ -466,7 +480,7 @@
       cost.innerText = c.toFixed(2);
       lastCost.innerText = c.toFixed(2);
 
-      const isOnline = (Date.now() - lastSeenMs) <= 10000;
+      const isOnline = (Date.now() - lastSeenMs) <= OFFLINE_MS;
       const co = isOnline && row.started && row.pzem_ok && c > mc;
       const vo = isOnline && row.started && row.pzem_ok && row.voltage > mv;
 
@@ -499,17 +513,20 @@
         drawMiniChart('chartA', histA, '#a855f7', 'rgba(168, 85, 247, 0.35)', 'A', 0, 1, 2);
         drawMiniChart('chartCost', histCost, '#fbbf24', 'rgba(251, 191, 36, 0.35)', '฿', 0, 1, 2);
 
-        tickCount++;
+        // บันทึกลงตารางตามเวลาจริง (ไม่ผูกกับจำนวนรอบข้อมูล เพราะตอนนี้ส่งทุก 0.5 วิ)
         const logEvery = parseInt(logIntervalSelect.value) || 0;
-        if (isLogging && logEvery > 0 && row.pzem_ok && (tickCount % logEvery === 1 || logEvery === 1)) {
+        const nowMs = Date.now();
+        if (isLogging && logEvery > 0 && row.pzem_ok && (nowMs - lastLogAt) >= logEvery * 1000 - 100) {
+          lastLogAt = nowMs;
           addLogEntry(row);
         }
       }
     }
 
     function updateOnlineBadge() {
-      const isOnline = lastSeenMs > 0 && (Date.now() - lastSeenMs) <= 10000;
+      const isOnline = lastSeenMs > 0 && (Date.now() - lastSeenMs) <= OFFLINE_MS;
       const st = document.getElementById('status');
+      if (!latestData) return;
       if (!isOnline) {
         st.innerText = '● ออฟไลน์ (ESP32 ขาดการเชื่อมต่อ)';
         st.style.background = 'rgba(127, 29, 29, 0.85)'; st.style.borderColor = '#ef4444'; st.style.color = '#fca5a5';
@@ -556,6 +573,7 @@
       const { data: live } = await sb.from('device_live').select('*').eq('id', DEVICE_ID).single();
       if (live) renderLiveRow(live);
 
+      // Realtime: ผลักข้อมูลมาทันทีที่ ESP32 อัปเดต
       sb.channel('live-monitor')
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'device_live', filter: `id=eq.${DEVICE_ID}` }, payload => {
           renderLiveRow(payload.new);
@@ -563,10 +581,12 @@
         .subscribe();
 
       setInterval(updateOnlineBadge, 1000);
+
+      // Poll สำรองทุก 1 วิ เผื่อ Realtime หลุด
       setInterval(async () => {
         const { data: livePoll } = await sb.from('device_live').select('*').eq('id', DEVICE_ID).single();
-        if (livePoll && (!latestData || livePoll.updated_at !== latestData.updated_at)) renderLiveRow(livePoll);
-      }, 3000);
+        if (livePoll) renderLiveRow(livePoll);
+      }, 1000);
     }
 
     initCloud();
