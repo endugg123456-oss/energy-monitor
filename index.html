@@ -45,7 +45,7 @@
     .cost-value { color: #fbbf24; font-size: 2.1rem; } .timer-value { color: #34d399; font-size: 2.1rem; }
     .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     input[type="number"], select { background: #090e1a; border: 1px solid #334155; color: #fff; padding: 6px 10px; border-radius: 9px; font-size: 0.86rem; outline: none; }
-    input[type="number"] { width: 82px; }
+    input[type="number"] { width: 76px; }
     select:disabled { opacity: 0.45; cursor: not-allowed; }
     button { border: none; padding: 8px 13px; border-radius: 9px; cursor: pointer; font-weight: bold; font-size: 0.82rem; transition: 0.15s; }
     button:active { transform: scale(0.96); }
@@ -74,12 +74,12 @@
     <header>
       <div style="max-width:520px;">
         <h1>⚡ อุปกรณ์ตรวจวัดและติดตามการใช้พลังงานไฟฟ้าของเครื่องใช้ไฟฟ้าแบบเรียลไทม์ผ่านเว็บไซต์ด้วย ESP32</h1>
-        <div class="sub-title">เชื่อมต่อระบบ Cloud Real-time (เปิดดูได้จากทุกเครือข่าย Wi-Fi / 4G / 5G)</div>
+        <div class="sub-title">Cloud Real-time Dashboard (เปิดดูได้จากทุกเครือข่าย Wi-Fi / 4G / 5G)</div>
       </div>
       <div class="header-actions">
         <span class="ping-pill" id="pingBadge">📶 Ping: -- ms</span>
         <button class="btn-red" id="startBtn" onclick="toggleStart()">⏹ หยุดวัดค่า</button>
-        <div class="badge" id="status">● กำลังเชื่อมต่อ Cloud...</div>
+        <div class="badge" id="status">● กำลังเชื่อมต่อ...</div>
         <button class="btn-gear" id="settingsBtn" onclick="toggleSettingsPanel()" title="ตั้งค่า & Debug">⚙️</button>
       </div>
     </header>
@@ -99,6 +99,7 @@
         <button class="btn-amber" onclick="applyPreset(222.0, 3.050, 650.0, 0.850, 0.96, 50.0)">โหลดสูง (650W)</button>
         <button class="btn-purple" onclick="applyPreset(220.0, 5.740, 1250.0, 1.500, 0.99, 50.0)">โหลดหนัก (1250W)</button>
         <button class="btn-red" onclick="applyPreset(255.0, 0.500, 120.0, 0.500, 0.94, 50.0)">เทสโวลต์เกิน (255V)</button>
+        <button class="btn-red" onclick="applyPreset(185.0, 0.500, 90.0, 0.500, 0.94, 50.0)">เทสโวลต์ตก (185V)</button>
         <button class="btn-red" onclick="applyPreset(220.0, 1.000, 210.0, 6.000, 0.95, 50.0)">เทสเงินเกิน (6 kWh)</button>
       </div>
       <div class="debug-grid">
@@ -145,14 +146,18 @@
         <div class="label">ค่าไฟฟ้าโดยประมาณและการตั้งค่าแจ้งเตือน</div>
         <div class="value cost-value"><span id="cost">0.00</span><span class="unit" style="color:#fbbf24;">บาท</span></div>
         <div class="controls">
-          <label style="color:#cbd5e1; font-size:0.84rem;">ค่าไฟ/หน่วย:</label>
+          <label style="color:#cbd5e1; font-size:0.82rem;">ค่าไฟ/หน่วย:</label>
           <input type="number" id="rate" value="4.18" step="0.01" min="0" onchange="saveLimits()">
-          <label style="color:#cbd5e1; font-size:0.84rem;">เตือนเงินเกิน(฿):</label>
+          <label style="color:#cbd5e1; font-size:0.82rem;">เตือนเงิน(฿):</label>
           <input type="number" id="maxCost" value="20" step="1" min="0" onchange="saveLimits()">
         </div>
         <div class="controls">
-          <label style="color:#cbd5e1; font-size:0.84rem;">เตือนโวลต์เกิน(V):</label>
+          <label style="color:#cbd5e1; font-size:0.82rem;">เตือนโวลต์เกิน:</label>
           <input type="number" id="maxVolt" value="245" step="1" min="0" onchange="saveLimits()">
+          <label style="color:#cbd5e1; font-size:0.82rem;">เตือนโวลต์ตก:</label>
+          <input type="number" id="minVolt" value="198" step="1" min="0" onchange="saveLimits()">
+        </div>
+        <div class="controls">
           <button class="btn-blue" onclick="saveLimits()">💾 บันทึกเกณฑ์</button>
           <button class="btn-red" onclick="resetEnergy()">รีเซ็ต kWh</button>
         </div>
@@ -217,8 +222,8 @@
 
   <script>
     // ==================== ตั้งค่า Supabase (ใช้เฉพาะ ANON KEY เท่านั้น!) ====================
-    const SUPABASE_URL = 'https://yuzcauoaprxmqngcisyw.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1emNhdW9hcHJ4bXFuZ2Npc3l3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NTU5OTQsImV4cCI6MjExMzIzMTk5NH0.7ZvTR8eFrJFIbe21rquQ4JxBkMjsw7QUlHGdVkua6Ys';
+    const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_PUBLIC_KEY';
     const DEVICE_ID = 'esp32_01';
     // ================================================================================
 
@@ -340,7 +345,8 @@
       await sb.from('device_config').update({
         rate: parseFloat(rate.value) || 4.18,
         max_cost: parseFloat(maxCost.value) || 20,
-        max_volt: parseFloat(maxVolt.value) || 245
+        max_volt: parseFloat(maxVolt.value) || 245,
+        min_volt: parseFloat(minVolt.value) || 198
       }).eq('id', DEVICE_ID);
     }
 
@@ -384,7 +390,7 @@
       for (let i = 0; i <= 3; i++) {
         const ratio = i / 3, y = padTop + plotH * (1 - ratio);
         ctx.fillText((minVal + (maxVal - minVal) * ratio).toFixed(dec) + unitLabel, 4, y + 4);
-        ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(w - padRight, y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(w - pr, y); ctx.stroke();
       }
       if (dataArr.length < 2) return;
 
@@ -442,7 +448,6 @@
       if (!row) return;
       latestData = row;
       lastSeenMs = new Date(row.updated_at).getTime();
-      document.getElementById('lastSeenText').innerText = new Date(lastSeenMs).toLocaleTimeString('th-TH', { hour12: false });
 
       updateStartButton(row.started);
       updateDebugUI(row.debug);
@@ -454,33 +459,51 @@
       kwh.innerText  = row.energy.toFixed(3);
       pf.innerText   = row.pf.toFixed(2);
       freq.innerText = row.freq.toFixed(1);
-      lastV.innerText = row.voltage.toFixed(1);
-      lastA.innerText = row.current.toFixed(3);
 
       updateGauge();
 
       const r = parseFloat(rate.value) || 0;
       const mc = parseFloat(maxCost.value) || 20;
       const mv = parseFloat(maxVolt.value) || 245;
+      const minV = parseFloat(minVolt.value) || 198;
       const c = row.energy * r;
       cost.innerText = c.toFixed(2);
-      lastCost.innerText = c.toFixed(2);
 
       const isOnline = (Date.now() - lastSeenMs) <= 10000;
       const co = isOnline && row.started && row.pzem_ok && c > mc;
-      const vo = isOnline && row.started && row.pzem_ok && row.voltage > mv;
+      const voltHigh = isOnline && row.started && row.pzem_ok && row.voltage > mv;
+      const voltLow  = isOnline && row.started && row.pzem_ok && row.voltage < minV;
+      const anyVoltAlert = voltHigh || voltLow;
 
       cardCost.classList.toggle('danger', co);
-      cardV.classList.toggle('danger', vo);
-      document.body.classList.toggle('urgent-alert', co || vo);
+      cardV.classList.toggle('danger', anyVoltAlert);
+      document.body.classList.toggle('urgent-alert', co || anyVoltAlert);
 
       let al = [];
       if (co) al.push(`⚠️ แจ้งเตือนด่วน: ค่าไฟฟ้าเกินกำหนด (${c.toFixed(2)} / ${mc} บาท)`);
-      if (vo) al.push(`⚡ แจ้งเตือนด่วน: แรงดันไฟฟ้าเกินกำหนด (${row.voltage.toFixed(1)} / ${mv} V)`);
+      if (voltHigh) al.push(`⚡ แจ้งเตือนด่วน: แรงดันไฟฟ้าสูงเกินกำหนด (${row.voltage.toFixed(1)} / ${mv} V)`);
+      if (voltLow) al.push(`📉 แจ้งเตือนด่วน: แรงดันไฟฟ้าตก / ต่ำกว่ากำหนด (${row.voltage.toFixed(1)} / ${minV} V)`);
+
       alertBanner.style.display = al.length ? 'block' : 'none';
       alertBanner.innerHTML = al.join('<br>');
 
-      updateOnlineBadge();
+      const st = document.getElementById('status');
+      if (!isOnline) {
+        st.innerText = '● ออฟไลน์ (ESP32 ขาดการเชื่อมต่อ)';
+        st.style.background = 'rgba(127, 29, 29, 0.85)'; st.style.borderColor = '#ef4444'; st.style.color = '#fca5a5';
+      } else if (!row.started) {
+        st.innerText = '⏸ หยุดวัดค่าชั่วคราว';
+        st.style.background = 'rgba(30, 58, 138, 0.85)'; st.style.borderColor = '#3b82f6'; st.style.color = '#93c5fd';
+      } else if (row.debug) {
+        st.innerText = '🐛 โหมด Debug';
+        st.style.background = 'rgba(88, 28, 135, 0.85)'; st.style.borderColor = '#a855f7'; st.style.color = '#e9d5ff';
+      } else if (row.pzem_ok) {
+        st.innerText = '● ออนไลน์';
+        st.style.background = 'rgba(6, 78, 59, 0.85)'; st.style.borderColor = '#10b981'; st.style.color = '#34d399';
+      } else {
+        st.innerText = '⚠ รอไฟ 220V เข้า PZEM';
+        st.style.background = 'rgba(120, 53, 15, 0.85)'; st.style.borderColor = '#f59e0b'; st.style.color = '#fcd34d';
+      }
 
       if (isOnline && row.started) {
         if (row.pzem_ok) {
@@ -507,36 +530,10 @@
       }
     }
 
-    function updateOnlineBadge() {
-      const isOnline = lastSeenMs > 0 && (Date.now() - lastSeenMs) <= 10000;
-      const st = document.getElementById('status');
-      if (!isOnline) {
-        st.innerText = '● ออฟไลน์ (ESP32 ขาดการเชื่อมต่อ)';
-        st.style.background = 'rgba(127, 29, 29, 0.85)'; st.style.borderColor = '#ef4444'; st.style.color = '#fca5a5';
-      } else if (!latestData.started) {
-        st.innerText = '⏸ หยุดวัดค่าชั่วคราว';
-        st.style.background = 'rgba(30, 58, 138, 0.85)'; st.style.borderColor = '#3b82f6'; st.style.color = '#93c5fd';
-      } else if (latestData.debug) {
-        st.innerText = '🐛 โหมด Debug';
-        st.style.background = 'rgba(88, 28, 135, 0.85)'; st.style.borderColor = '#a855f7'; st.style.color = '#e9d5ff';
-      } else if (latestData.pzem_ok) {
-        st.innerText = '● ออนไลน์';
-        st.style.background = 'rgba(6, 78, 59, 0.85)'; st.style.borderColor = '#10b981'; st.style.color = '#34d399';
-      } else {
-        st.innerText = '⚠ รอไฟ 220V เข้า PZEM';
-        st.style.background = 'rgba(120, 53, 15, 0.85)'; st.style.borderColor = '#f59e0b'; st.style.color = '#fcd34d';
-      }
-    }
-
-    async function resetEnergy() {
-      sumPower = 0; sampleCount = 0; peakPower = 0;
-      await sb.from('device_config').update({ reset_req: true }).eq('id', DEVICE_ID);
-    }
-
     async function initCloud() {
       const { data: cfg } = await sb.from('device_config').select('*').eq('id', DEVICE_ID).single();
       if (cfg) {
-        rate.value = cfg.rate; maxCost.value = cfg.max_cost; maxVolt.value = cfg.max_volt;
+        rate.value = cfg.rate; maxCost.value = cfg.max_cost; maxVolt.value = cfg.max_volt; minVolt.value = cfg.min_volt || 198;
         updateStartButton(cfg.started); updateDebugUI(cfg.debug);
       }
 
@@ -562,19 +559,12 @@
         })
         .subscribe();
 
-      setInterval(updateOnlineBadge, 1000);
       setInterval(async () => {
         const { data: livePoll } = await sb.from('device_live').select('*').eq('id', DEVICE_ID).single();
-        if (livePoll && (!latestData || livePoll.updated_at !== latestData.updated_at)) renderLiveRow(livePoll);
+        if (livePoll) renderLiveRow(livePoll);
       }, 3000);
     }
 
-      async function fetchLoop() {
-        await fetchData();
-        setTimeout(fetchLoop, 200); // 200 คืออัปเดตทุก 0.2 วินาที (ไวขึ้น 5 เท่า)
-    }
-
-    fetchLoop();
     initCloud();
   </script>
 </body>
