@@ -67,6 +67,17 @@
     th { background: #090e1a; color: #38bdf8; padding: 10px 8px; position: sticky; top: 0; }
     td { padding: 8px; border-top: 1px solid rgba(51, 65, 85, 0.7); color: #e2e8f0; }
     .footer-note { text-align: center; color: #64748b; font-size: 0.8rem; margin-top: 16px; }
+
+    /* ===== ประมาณการค่าไฟตามบิลจริง ===== */
+    .bill-card { margin-bottom: 16px; border: 1px solid rgba(251, 191, 36, 0.35); background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(66, 45, 8, 0.45)); }
+    .bill-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 12px; }
+    .bill-sub { font-size: 0.78rem; color: #94a3b8; margin-top: 4px; }
+    .bill-sum { margin-top: 12px; display: grid; gap: 4px; font-size: 0.86rem; color: #cbd5e1; }
+    .bill-sum div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed rgba(100, 116, 139, 0.35); padding: 3px 0; font-variant-numeric: tabular-nums; }
+    .bill-sum .bill-total { color: #fbbf24; font-weight: 800; font-size: 1rem; border-bottom: none; }
+    .bill-sum .bill-share { color: #34d399; font-weight: 700; }
+    .bill-notice { display: none; margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: rgba(120, 53, 15, 0.7); border: 1px solid #f59e0b; color: #fcd34d; font-size: 0.82rem; }
+    .bill-note { margin-top: 10px; font-size: 0.76rem; color: #94a3b8; line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -166,6 +177,55 @@
           <button class="btn-gray" onclick="resetTimer()">↺ รีเซ็ตเวลา</button>
         </div>
       </div>
+    </div>
+
+    <div class="card bill-card" id="billCard">
+      <div class="chart-top">
+        <div class="label" style="margin:0;">🧾 ประมาณการค่าไฟตามบิลจริง (ขั้นบันได + Ft + ค่าบริการ + VAT)</div>
+        <div class="stat-pills"><span class="pill" id="blPeriod">--</span></div>
+      </div>
+      <div class="bill-hero">
+        <div>
+          <div class="label">ใช้ไปในรอบบิลนี้</div>
+          <div class="value"><span id="blUnits">--</span><span class="unit">หน่วย (kWh)</span></div>
+          <div class="bill-sub" id="blAvg">--</div>
+        </div>
+        <div>
+          <div class="label">ค่าไฟรวมถึงตอนนี้ (ประมาณ)</div>
+          <div class="value cost-value"><span id="blTotal">--</span><span class="unit" style="color:#fbbf24;">บาท</span></div>
+          <div class="bill-sub" id="blTypeText">--</div>
+        </div>
+        <div>
+          <div class="label">ประมาณการสิ้นรอบบิล</div>
+          <div class="value" style="color:#34d399;"><span id="blProj">--</span><span class="unit" style="color:#34d399;">บาท</span></div>
+          <div class="bill-sub" id="blProjUnits">--</div>
+        </div>
+      </div>
+      <div class="table-wrap" style="max-height:none; margin-top:12px;">
+        <table>
+          <thead><tr><th>ขั้นบันได (หน่วยที่)</th><th>หน่วยที่ใช้</th><th>อัตรา (บาท/หน่วย)</th><th>เป็นเงิน (บาท)</th></tr></thead>
+          <tbody id="blRows"><tr><td colspan="4" style="color:#64748b;">รอข้อมูล...</td></tr></tbody>
+        </table>
+      </div>
+      <div class="bill-sum" id="blSum"></div>
+      <div class="controls">
+        <label style="color:#cbd5e1; font-size:0.84rem;">วันตัดรอบบิล (ที่):</label>
+        <input type="number" id="blCycle" min="1" max="28" step="1" value="1" onchange="onBillCfg()">
+        <label style="color:#cbd5e1; font-size:0.84rem;">ประเภทอัตรา:</label>
+        <select id="blTypeSel" onchange="onBillCfg()">
+          <option value="auto">อัตโนมัติ (ไม่เกิน 150 หน่วย = 1.1, เกิน = 1.2)</option>
+          <option value="1.1">1.1 (ไม่เกิน 150 หน่วย/เดือน)</option>
+          <option value="1.2">1.2 (เกิน 150 หน่วย/เดือน)</option>
+        </select>
+      </div>
+      <div class="controls">
+        <label style="color:#cbd5e1; font-size:0.84rem;">ค่า Ft (สตางค์/หน่วย):</label>
+        <input type="number" id="blFt" min="-100" step="0.01" value="16.23" onchange="onBillCfg()">
+        <label style="color:#cbd5e1; font-size:0.84rem;">หน่วยอื่นในบ้านนอกเหนือจากเครื่องนี้:</label>
+        <input type="number" id="blBase" min="0" step="1" value="0" style="width:96px;" onchange="onBillCfg()">
+      </div>
+      <div class="bill-notice" id="blNotice"></div>
+      <div class="bill-note" id="blNote"></div>
     </div>
 
     <div class="charts-grid">
@@ -589,7 +649,154 @@
       }, 1000);
     }
 
+    // ==================== ระบบคำนวณค่าไฟตามบิลจริง ====================
+    // อัตราบ้านอยู่อาศัย (กฟน./กฟภ.) ตั้งแต่รอบบิล ก.ย. 2569 — ยังไม่รวม Ft, ค่าบริการ, VAT
+    // ถ้ามีประกาศอัตราใหม่ แก้ตัวเลขใน TARIFF ตรงนี้ที่เดียว
+    const TARIFF = {
+      updated: 'ก.ย. 2569',
+      // [หน่วยสูงสุดของขั้น (สะสม), บาท/หน่วย]
+      t11: [[15, 2.3488], [25, 2.9882], [200, 3.0000], [400, 4.1584], [Infinity, 4.3583]],
+      t12: [[200, 3.0000], [400, 4.1584], [Infinity, 4.3583]],
+      service11: 8.19,
+      service12: 24.62,
+      vat: 7
+    };
+
+    let billCfg = { cycleDay: 1, type: 'auto', ftSatang: 16.23, baseUnits: 0 };
+    try {
+      const saved = JSON.parse(localStorage.getItem('billCfg') || 'null');
+      if (saved) billCfg = Object.assign(billCfg, saved);
+    } catch (e) {}
+    let monthMeasured = null;   // kWh ที่เครื่องวัดได้ในรอบบิลนี้ (null = ยังไม่มีข้อมูล)
+    let billRpcError = false;
+
+    function saveBillCfg() { try { localStorage.setItem('billCfg', JSON.stringify(billCfg)); } catch (e) {} }
+
+    function fmt2(n) { return n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+    function billPeriod(now) {
+      now = now || new Date();
+      const d = Math.min(28, Math.max(1, parseInt(billCfg.cycleDay) || 1));
+      let start = new Date(now.getFullYear(), now.getMonth(), d);
+      if (now < start) start = new Date(now.getFullYear(), now.getMonth() - 1, d);
+      const end = new Date(start.getFullYear(), start.getMonth() + 1, d);
+      return { start, end, totalDays: (end - start) / 86400000, elapsedDays: (now - start) / 86400000 };
+    }
+
+    function calcBill(units) {
+      const type = billCfg.type === 'auto' ? (units <= 150 ? '1.1' : '1.2') : billCfg.type;
+      const tiers = type === '1.1' ? TARIFF.t11 : TARIFF.t12;
+      let prev = 0, energy = 0;
+      const rows = [];
+      for (const [upper, rate] of tiers) {
+        const used = Math.max(0, Math.min(units, upper) - prev);
+        rows.push({ from: prev + 1, to: upper, used, rate, amount: used * rate });
+        energy += used * rate;
+        prev = upper;
+      }
+      const ft = units * ((parseFloat(billCfg.ftSatang) || 0) / 100);
+      const service = type === '1.1' ? TARIFF.service11 : TARIFF.service12;
+      const sub = energy + ft + service;
+      const vat = sub * TARIFF.vat / 100;
+      return { type, rows, energy, ft, service, sub, vat, total: sub + vat, units };
+    }
+
+    function renderBill() {
+      const per = billPeriod();
+      const thD = d => d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+      const lastDay = new Date(per.end.getTime() - 86400000);
+      document.getElementById('blPeriod').innerText =
+        `รอบบิล ${thD(per.start)} – ${thD(lastDay)} (วันที่ ${Math.min(Math.ceil(per.elapsedDays), Math.round(per.totalDays))}/${Math.round(per.totalDays)})`;
+
+      const notice = document.getElementById('blNotice');
+      if (billRpcError) {
+        notice.style.display = 'block';
+        notice.innerText = '⚠ ยังดึงยอดรายเดือนไม่ได้: ต้องสร้างฟังก์ชัน monthly_usage ใน Supabase ก่อน (เปิด SQL Editor แล้ววางโค้ดจากไฟล์ supabase_monthly_usage.sql กด Run หนึ่งครั้ง)';
+      } else {
+        notice.style.display = 'none';
+      }
+
+      const measured = monthMeasured === null ? 0 : monthMeasured;
+      const base = Math.max(0, parseFloat(billCfg.baseUnits) || 0);
+      const units = base + measured;
+      const b = calcBill(units);
+
+      document.getElementById('blUnits').innerText = monthMeasured === null ? '--' : units.toFixed(2);
+      document.getElementById('blTotal').innerText = monthMeasured === null ? '--' : fmt2(b.total);
+      document.getElementById('blTypeText').innerText =
+        `อัตราบ้านอยู่อาศัยประเภท ${b.type}` + (billCfg.type === 'auto' ? ' (เลือกอัตโนมัติ)' : '') +
+        ` · เฉลี่ย ${units > 0 ? fmt2(b.total / units) : '--'} บาท/หน่วย`;
+      const elapsed = Math.max(per.elapsedDays, 0.0001);
+      document.getElementById('blAvg').innerText =
+        `เฉลี่ย ${(units / elapsed).toFixed(2)} หน่วย/วัน` + (base > 0 ? ` (เครื่องนี้ ${measured.toFixed(2)} + อื่นๆ ${base.toFixed(0)})` : '');
+
+      // ประมาณการสิ้นรอบบิล (ถ้าใช้ในอัตราเฉลี่ยเดิมต่อไป) — แสดงเมื่อผ่านมาแล้วอย่างน้อย 1 วัน
+      if (monthMeasured !== null && per.elapsedDays >= 1 && units > 0) {
+        const projUnits = units / per.elapsedDays * per.totalDays;
+        document.getElementById('blProj').innerText = fmt2(calcBill(projUnits).total);
+        document.getElementById('blProjUnits').innerText = `ประมาณ ${projUnits.toFixed(1)} หน่วย ถ้าใช้ในอัตราเดิมต่อไป`;
+      } else {
+        document.getElementById('blProj').innerText = '--';
+        document.getElementById('blProjUnits').innerText = 'ต้องมีข้อมูลอย่างน้อย 1 วัน';
+      }
+
+      const used = b.rows.filter(r => r.used > 0);
+      document.getElementById('blRows').innerHTML = used.length
+        ? used.map(r => `<tr><td>${r.from}–${r.to === Infinity ? 'ขึ้นไป' : r.to}</td><td>${r.used.toFixed(2)}</td><td>${r.rate.toFixed(4)}</td><td>${fmt2(r.amount)}</td></tr>`).join('')
+        : '<tr><td colspan="4" style="color:#64748b;">ยังไม่มีหน่วยที่ใช้ในรอบบิลนี้</td></tr>';
+
+      let sum = '';
+      sum += `<div><span>ค่าพลังงานไฟฟ้า (ขั้นบันได)</span><span>${fmt2(b.energy)} บาท</span></div>`;
+      sum += `<div><span>ค่า Ft (${(parseFloat(billCfg.ftSatang) || 0).toFixed(2)} สตางค์ × ${units.toFixed(2)} หน่วย)</span><span>${fmt2(b.ft)} บาท</span></div>`;
+      sum += `<div><span>ค่าบริการรายเดือน</span><span>${fmt2(b.service)} บาท</span></div>`;
+      sum += `<div><span>รวมก่อน VAT</span><span>${fmt2(b.sub)} บาท</span></div>`;
+      sum += `<div><span>ภาษีมูลค่าเพิ่ม ${TARIFF.vat}%</span><span>${fmt2(b.vat)} บาท</span></div>`;
+      sum += `<div class="bill-total"><span>รวมทั้งสิ้น</span><span>${fmt2(b.total)} บาท</span></div>`;
+      if (base > 0) {
+        const share = b.total - calcBill(base).total;
+        sum += `<div class="bill-share"><span>ส่วนที่เพิ่มขึ้นจากเครื่องที่วัด (${measured.toFixed(2)} หน่วย)</span><span>${fmt2(share)} บาท</span></div>`;
+      }
+      document.getElementById('blSum').innerHTML = sum;
+
+      document.getElementById('blNote').innerText =
+        `อัตราค่าพลังงานอ้างอิงประกาศ ${TARIFF.updated} ค่าที่แสดงเป็นการประมาณ อาจต่างจากบิลจริงเล็กน้อยจากการปัดหน่วยและวันอ่านมิเตอร์ ` +
+        (base > 0 ? 'ยอดรวมคำนวณจากหน่วยของบ้านทั้งหลัง (เครื่องนี้ + หน่วยอื่น) ตามที่ขั้นบันไดคิดจริง' :
+          'ตอนนี้คิดจากหน่วยของเครื่องที่วัดอย่างเดียว ถ้าต้องการให้ตรงกับบิลบ้านทั้งหลัง ให้กรอกหน่วยอื่นๆ ในบ้านในช่อง "หน่วยอื่นในบ้าน" เพราะขั้นบันไดคิดจากยอดรวมทั้งบ้าน') +
+        ' (หน่วยจากโหมด Debug ไม่ถูกนับ)';
+    }
+
+    async function loadMonthUsage() {
+      const per = billPeriod();
+      const { data, error } = await sb.rpc('monthly_usage', { p_device: DEVICE_ID, p_start: per.start.toISOString() });
+      if (error) { billRpcError = true; monthMeasured = null; }
+      else { billRpcError = false; monthMeasured = Number(data) || 0; }
+      renderBill();
+    }
+
+    function onBillCfg() {
+      const oldCycle = billCfg.cycleDay;
+      billCfg.cycleDay = Math.min(28, Math.max(1, parseInt(document.getElementById('blCycle').value) || 1));
+      billCfg.type = document.getElementById('blTypeSel').value;
+      billCfg.ftSatang = parseFloat(document.getElementById('blFt').value);
+      if (isNaN(billCfg.ftSatang)) billCfg.ftSatang = 16.23;
+      billCfg.baseUnits = Math.max(0, parseFloat(document.getElementById('blBase').value) || 0);
+      saveBillCfg();
+      if (oldCycle !== billCfg.cycleDay) loadMonthUsage(); else renderBill();
+    }
+
+    function initBill() {
+      document.getElementById('blCycle').value = billCfg.cycleDay;
+      document.getElementById('blTypeSel').value = billCfg.type;
+      document.getElementById('blFt').value = billCfg.ftSatang;
+      document.getElementById('blBase').value = billCfg.baseUnits;
+      renderBill();
+      loadMonthUsage();
+      setInterval(loadMonthUsage, 30000);   // ตามรอบที่ ESP32 บันทึกประวัติ (30 วิ)
+      setInterval(renderBill, 60000);
+    }
+
     initCloud();
+    initBill();
   </script>
 </body>
 </html>
