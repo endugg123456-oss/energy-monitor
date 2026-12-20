@@ -44,7 +44,7 @@
     .cost-card { background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(12, 42, 74, 0.85)); border: 1px solid rgba(56, 189, 248, 0.35); }
     .cost-value { color: #fbbf24; font-size: 2.1rem; } .timer-value { color: #34d399; font-size: 2.1rem; }
     .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    input[type="number"], select { background: #090e1a; border: 1px solid #334155; color: #fff; padding: 6px 10px; border-radius: 9px; font-size: 0.86rem; outline: none; }
+    input[type="number"], input[type="text"], select { background: #090e1a; border: 1px solid #334155; color: #fff; padding: 6px 10px; border-radius: 9px; font-size: 0.86rem; outline: none; }
     input[type="number"] { width: 82px; }
     select:disabled { opacity: 0.45; cursor: not-allowed; }
     button { border: none; padding: 8px 13px; border-radius: 9px; cursor: pointer; font-weight: bold; font-size: 0.82rem; transition: 0.15s; }
@@ -78,6 +78,22 @@
     .bill-sum .bill-share { color: #34d399; font-weight: 700; }
     .bill-notice { display: none; margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: rgba(120, 53, 15, 0.7); border: 1px solid #f59e0b; color: #fcd34d; font-size: 0.82rem; }
     .bill-note { margin-top: 10px; font-size: 0.76rem; color: #94a3b8; line-height: 1.5; }
+
+    /* ===== ตั้งค่าเรทค่าไฟตามประกาศ ===== */
+    .tariff-editor { display: none; margin-top: 14px; padding: 14px; border-radius: 12px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(251, 191, 36, 0.4); }
+    .tariff-editor.open { display: block; }
+    .tariff-top-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .tariff-field { background: #1e293b; border: 1px solid #334155; border-radius: 9px; padding: 8px 10px; font-size: 0.8rem; color: #cbd5e1; }
+    .tariff-field label { display: block; color: #94a3b8; margin-bottom: 4px; font-size: 0.76rem; }
+    .tariff-field input { width: 100%; }
+    .tariff-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+    .tariff-box { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; }
+    .tariff-box-title { font-size: 0.84rem; font-weight: bold; color: #fbbf24; margin-bottom: 8px; }
+    .tariff-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: #cbd5e1; padding: 4px 0; border-bottom: 1px dashed rgba(100, 116, 139, 0.3); }
+    .tariff-row:last-child { border-bottom: none; }
+    .tariff-row input[type="number"] { width: 78px; padding: 4px 7px; font-size: 0.82rem; }
+    .tariff-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .tariff-msg { font-size: 0.8rem; color: #34d399; font-weight: bold; }
   </style>
 </head>
 <body>
@@ -213,7 +229,7 @@
         <input type="number" id="blCycle" min="1" max="28" step="1" value="1" onchange="onBillCfg()">
         <label style="color:#cbd5e1; font-size:0.84rem;">ประเภทอัตรา:</label>
         <select id="blTypeSel" onchange="onBillCfg()">
-          <option value="auto">อัตโนมัติ (ไม่เกิน 150 หน่วย = 1.1, เกิน = 1.2)</option>
+          <option value="auto" id="optAutoType">อัตโนมัติ (ไม่เกิน 150 หน่วย = 1.1, เกิน = 1.2)</option>
           <option value="1.1">1.1 (ไม่เกิน 150 หน่วย/เดือน)</option>
           <option value="1.2">1.2 (เกิน 150 หน่วย/เดือน)</option>
         </select>
@@ -223,7 +239,40 @@
         <input type="number" id="blFt" min="-100" step="0.01" value="16.23" onchange="onBillCfg()">
         <label style="color:#cbd5e1; font-size:0.84rem;">หน่วยอื่นในบ้านนอกเหนือจากเครื่องนี้:</label>
         <input type="number" id="blBase" min="0" step="1" value="0" style="width:96px;" onchange="onBillCfg()">
+        <button class="btn-amber" onclick="toggleTariffEditor()">⚙️ แก้ไขเรทค่าไฟ (ตามประกาศใหม่)</button>
       </div>
+
+      <div class="tariff-editor" id="tariffEditor">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <strong style="color:#fbbf24; font-size:0.92rem;">📝 ปรับแต่งอัตราค่าไฟฟ้าตามประกาศ (มีผลกับหน้านี้ทันที)</strong>
+          <button class="btn-gray" onclick="toggleTariffEditor()" style="padding:4px 10px;">ปิด</button>
+        </div>
+        <div class="tariff-top-grid">
+          <div class="tariff-field"><label>รอบประกาศอ้างอิง</label><input type="text" id="tfUpdated" value="ก.ย. 2569"></div>
+          <div class="tariff-field"><label>เกณฑ์แบ่งประเภท 1.1 / 1.2 (หน่วย)</label><input type="number" id="tfAutoLimit" min="1" step="1" value="150"></div>
+          <div class="tariff-field"><label>ค่าบริการ 1.1 (บาท/เดือน)</label><input type="number" id="tfSvc11" min="0" step="0.01" value="8.19"></div>
+          <div class="tariff-field"><label>ค่าบริการ 1.2 (บาท/เดือน)</label><input type="number" id="tfSvc12" min="0" step="0.01" value="24.62"></div>
+          <div class="tariff-field"><label>ภาษีมูลค่าเพิ่ม VAT (%)</label><input type="number" id="tfVat" min="0" step="0.1" value="7"></div>
+        </div>
+        <div class="tariff-cols">
+          <div class="tariff-box">
+            <div class="tariff-box-title">ขั้นบันได ประเภท 1.1 (หน่วยน้อย)</div>
+            <div id="tf11List"></div>
+          </div>
+          <div class="tariff-box">
+            <div class="tariff-box-title">ขั้นบันได ประเภท 1.2 (หน่วยมาก)</div>
+            <div id="tf12List"></div>
+          </div>
+        </div>
+        <div class="tariff-actions">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button class="btn-green" onclick="applyTariffFromUI(true)">💾 บันทึกเรทค่าไฟ</button>
+            <button class="btn-gray" onclick="resetTariffDefault()">↺ คืนค่าเริ่มต้น (ก.ย. 2569)</button>
+            <span class="tariff-msg" id="tfSaveMsg"></span>
+          </div>
+        </div>
+      </div>
+
       <div class="bill-notice" id="blNotice"></div>
       <div class="bill-note" id="blNote"></div>
     </div>
@@ -262,6 +311,7 @@
           <button class="btn-blue" onclick="logCurrentRow()">📌 จดทันที</button>
           <button class="btn-green" onclick="downloadCSV()">📥 Excel (.csv)</button>
           <button class="btn-gray" onclick="clearLogs()">🗑️ ล้างตาราง</button>
+          <button class="btn-red" id="clearCloudBtn" onclick="clearCloudData()">☁️ ล้างข้อมูลคลาว</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -500,6 +550,37 @@
     function logCurrentRow() { if (latestData) addLogEntry(latestData); }
     function clearLogs() { logRows = []; renderTable(); }
 
+    async function clearCloudData() {
+      if (!confirm('⚠️ ต้องการล้างข้อมูลประวัติทั้งหมดบน Cloud ของอุปกรณ์นี้ใช่หรือไม่?\n(ตารางประวัติ กราฟ และยอดสะสมเดือนนี้บน Cloud จะถูกรีเซ็ตทั้งหมด และกู้คืนไม่ได้)')) return;
+      const btn = document.getElementById('clearCloudBtn');
+      const oldText = btn.innerText;
+      btn.disabled = true;
+      btn.innerText = '⏳ กำลังล้าง...';
+      try {
+        const { error } = await sb.rpc('clear_cloud_logs', { p_device: DEVICE_ID });
+        if (error) throw error;
+
+        logRows = [];
+        renderTable();
+        histW = []; histV = []; histA = []; histCost = [];
+        sumPower = 0; sampleCount = 0; peakPower = 0;
+        avgW.innerText = '--'; peakW.innerText = '--';
+        drawMiniChart('chartW', histW, '#10b981', 'rgba(16, 185, 129, 0.35)', 'W', 0, 60, 1);
+        drawMiniChart('chartV', histV, '#38bdf8', 'rgba(56, 189, 248, 0.35)', 'V', 0, 250, 0);
+        drawMiniChart('chartA', histA, '#a855f7', 'rgba(168, 85, 247, 0.35)', 'A', 0, 1, 2);
+        drawMiniChart('chartCost', histCost, '#fbbf24', 'rgba(251, 191, 36, 0.35)', '฿', 0, 1, 2);
+
+        monthMeasured = 0;
+        renderBill();
+        alert('✅ ล้างข้อมูลบน Cloud เรียบร้อยแล้ว');
+      } catch (err) {
+        alert('❌ ล้างข้อมูลไม่สำเร็จ: ' + (err.message || 'กรุณาสร้างฟังก์ชัน clear_cloud_logs ใน Supabase ก่อน'));
+      } finally {
+        btn.disabled = false;
+        btn.innerText = oldText;
+      }
+    }
+
     function downloadCSV() {
       if (!logRows.length) return alert('ยังไม่มีข้อมูลในตารางครับ');
       const lines = ['เวลา,อุปกรณ์ที่ทดสอบ,แรงดัน (V),กระแส (A),กำลังไฟ (W),พลังงานสะสม (kWh),ค่าไฟโดยประมาณ (บาท)'];
@@ -650,10 +731,10 @@
     }
 
     // ==================== ระบบคำนวณค่าไฟตามบิลจริง ====================
-    // อัตราบ้านอยู่อาศัย (กฟน./กฟภ.) ตั้งแต่รอบบิล ก.ย. 2569 — ยังไม่รวม Ft, ค่าบริการ, VAT
-    // ถ้ามีประกาศอัตราใหม่ แก้ตัวเลขใน TARIFF ตรงนี้ที่เดียว
-    const TARIFF = {
+    // อัตราค่าเริ่มต้น: บ้านอยู่อาศัย (กฟน./กฟภ.) ตั้งแต่รอบบิล ก.ย. 2569 (แก้ไขได้จากปุ่มบนหน้าเว็บ)
+    const DEFAULT_TARIFF = {
       updated: 'ก.ย. 2569',
+      autoLimit: 150,
       // [หน่วยสูงสุดของขั้น (สะสม), บาท/หน่วย]
       t11: [[15, 2.3488], [25, 2.9882], [200, 3.0000], [400, 4.1584], [Infinity, 4.3583]],
       t12: [[200, 3.0000], [400, 4.1584], [Infinity, 4.3583]],
@@ -661,6 +742,42 @@
       service12: 24.62,
       vat: 7
     };
+
+    function cloneDefaultTariff() {
+      return {
+        updated: DEFAULT_TARIFF.updated,
+        autoLimit: DEFAULT_TARIFF.autoLimit,
+        t11: DEFAULT_TARIFF.t11.map(r => [...r]),
+        t12: DEFAULT_TARIFF.t12.map(r => [...r]),
+        service11: DEFAULT_TARIFF.service11,
+        service12: DEFAULT_TARIFF.service12,
+        vat: DEFAULT_TARIFF.vat
+      };
+    }
+
+    function normalizeTiers(arr, fallback) {
+      if (!Array.isArray(arr) || arr.length !== fallback.length) return fallback.map(r => [...r]);
+      return arr.map((pair, idx) => {
+        const isLast = idx === fallback.length - 1;
+        const upper = isLast ? Infinity : (Number(pair[0]) > 0 ? Number(pair[0]) : fallback[idx][0]);
+        const r = isNaN(Number(pair[1])) ? fallback[idx][1] : Number(pair[1]);
+        return [upper, r];
+      });
+    }
+
+    let TARIFF = cloneDefaultTariff();
+    try {
+      const savedTariff = JSON.parse(localStorage.getItem('billTariff') || 'null');
+      if (savedTariff) {
+        TARIFF.updated = savedTariff.updated || DEFAULT_TARIFF.updated;
+        TARIFF.autoLimit = Number(savedTariff.autoLimit) > 0 ? Number(savedTariff.autoLimit) : DEFAULT_TARIFF.autoLimit;
+        TARIFF.t11 = normalizeTiers(savedTariff.t11, DEFAULT_TARIFF.t11);
+        TARIFF.t12 = normalizeTiers(savedTariff.t12, DEFAULT_TARIFF.t12);
+        TARIFF.service11 = isNaN(Number(savedTariff.service11)) ? DEFAULT_TARIFF.service11 : Number(savedTariff.service11);
+        TARIFF.service12 = isNaN(Number(savedTariff.service12)) ? DEFAULT_TARIFF.service12 : Number(savedTariff.service12);
+        TARIFF.vat = isNaN(Number(savedTariff.vat)) ? DEFAULT_TARIFF.vat : Number(savedTariff.vat);
+      }
+    } catch (e) {}
 
     let billCfg = { cycleDay: 1, type: 'auto', ftSatang: 16.23, baseUnits: 0 };
     try {
@@ -671,6 +788,89 @@
     let billRpcError = false;
 
     function saveBillCfg() { try { localStorage.setItem('billCfg', JSON.stringify(billCfg)); } catch (e) {} }
+
+    function toggleTariffEditor() {
+      document.getElementById('tariffEditor').classList.toggle('open');
+      document.getElementById('tfSaveMsg').innerText = '';
+    }
+
+    function renderTierInputs(containerId, tiers, prefix) {
+      let prev = 0;
+      document.getElementById(containerId).innerHTML = tiers.map((pair, idx) => {
+        const isLast = idx === tiers.length - 1;
+        const from = prev + 1;
+        prev = pair[0];
+        const rangeHtml = isLast
+          ? `<span>ตั้งแต่หน่วยที่ ${from} ขึ้นไป</span>`
+          : `<span>หน่วยที่ ${from} – <input type="number" id="${prefix}_u_${idx}" min="${from}" step="1" value="${pair[0]}"></span>`;
+        return `<div class="tariff-row">${rangeHtml}<span><input type="number" id="${prefix}_r_${idx}" min="0" step="0.0001" value="${pair[1].toFixed(4)}"> ฿/หน่วย</span></div>`;
+      }).join('');
+    }
+
+    function renderTariffEditor() {
+      document.getElementById('tfUpdated').value = TARIFF.updated;
+      document.getElementById('tfAutoLimit').value = TARIFF.autoLimit;
+      document.getElementById('tfSvc11').value = TARIFF.service11.toFixed(2);
+      document.getElementById('tfSvc12').value = TARIFF.service12.toFixed(2);
+      document.getElementById('tfVat').value = TARIFF.vat;
+      renderTierInputs('tf11List', TARIFF.t11, 'tf11');
+      renderTierInputs('tf12List', TARIFF.t12, 'tf12');
+      document.getElementById('optAutoType').innerText =
+        `อัตโนมัติ (ไม่เกิน ${TARIFF.autoLimit} หน่วย = 1.1, เกิน = 1.2)`;
+    }
+
+    function readTierInputs(prefix, len) {
+      const out = [];
+      let prev = 0;
+      for (let i = 0; i < len; i++) {
+        const isLast = i === len - 1;
+        let upper = Infinity;
+        if (!isLast) {
+          upper = parseInt(document.getElementById(`${prefix}_u_${i}`).value);
+          if (isNaN(upper) || upper <= prev) return null;
+          prev = upper;
+        }
+        const rVal = parseFloat(document.getElementById(`${prefix}_r_${i}`).value);
+        if (isNaN(rVal) || rVal < 0) return null;
+        out.push([upper, rVal]);
+      }
+      return out;
+    }
+
+    function applyTariffFromUI(showMsg) {
+      const new11 = readTierInputs('tf11', TARIFF.t11.length);
+      if (!new11) return alert('กรุณากรอกช่วงหน่วยและราคาขั้นบันได ประเภท 1.1 ให้ถูกต้อง (ช่วงหน่วยต้องเรียงจากน้อยไปมาก)');
+      const new12 = readTierInputs('tf12', TARIFF.t12.length);
+      if (!new12) return alert('กรุณากรอกช่วงหน่วยและราคาขั้นบันได ประเภท 1.2 ให้ถูกต้อง (ช่วงหน่วยต้องเรียงจากน้อยไปมาก)');
+
+      TARIFF.updated = (document.getElementById('tfUpdated').value || '').trim() || DEFAULT_TARIFF.updated;
+      TARIFF.autoLimit = Math.max(1, parseInt(document.getElementById('tfAutoLimit').value) || DEFAULT_TARIFF.autoLimit);
+      TARIFF.service11 = Math.max(0, parseFloat(document.getElementById('tfSvc11').value) || 0);
+      TARIFF.service12 = Math.max(0, parseFloat(document.getElementById('tfSvc12').value) || 0);
+      TARIFF.vat = Math.max(0, parseFloat(document.getElementById('tfVat').value) || 0);
+      TARIFF.t11 = new11;
+      TARIFF.t12 = new12;
+
+      try { localStorage.setItem('billTariff', JSON.stringify(TARIFF)); } catch (e) {}
+      renderTariffEditor();
+      renderBill();
+      if (showMsg) {
+        const msg = document.getElementById('tfSaveMsg');
+        msg.innerText = '✅ บันทึกเรทค่าไฟเรียบร้อยแล้ว';
+        setTimeout(() => { msg.innerText = ''; }, 3000);
+      }
+    }
+
+    function resetTariffDefault() {
+      if (!confirm('ต้องการคืนค่าเรทค่าไฟเป็นค่าเริ่มต้น (ประกาศ ก.ย. 2569) ใช่หรือไม่?')) return;
+      TARIFF = cloneDefaultTariff();
+      try { localStorage.removeItem('billTariff'); } catch (e) {}
+      renderTariffEditor();
+      renderBill();
+      const msg = document.getElementById('tfSaveMsg');
+      msg.innerText = '↺ คืนค่าเริ่มต้นแล้ว';
+      setTimeout(() => { msg.innerText = ''; }, 3000);
+    }
 
     function fmt2(n) { return n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -684,7 +884,8 @@
     }
 
     function calcBill(units) {
-      const type = billCfg.type === 'auto' ? (units <= 150 ? '1.1' : '1.2') : billCfg.type;
+      const limit = TARIFF.autoLimit || 150;
+      const type = billCfg.type === 'auto' ? (units <= limit ? '1.1' : '1.2') : billCfg.type;
       const tiers = type === '1.1' ? TARIFF.t11 : TARIFF.t12;
       let prev = 0, energy = 0;
       const rows = [];
@@ -789,6 +990,7 @@
       document.getElementById('blTypeSel').value = billCfg.type;
       document.getElementById('blFt').value = billCfg.ftSatang;
       document.getElementById('blBase').value = billCfg.baseUnits;
+      renderTariffEditor();
       renderBill();
       loadMonthUsage();
       setInterval(loadMonthUsage, 30000);   // ตามรอบที่ ESP32 บันทึกประวัติ (30 วิ)
